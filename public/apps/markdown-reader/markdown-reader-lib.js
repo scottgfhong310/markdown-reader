@@ -250,22 +250,30 @@
 
   /* ===================================================================
    * 段落結尾的大正藏行號 → 膠囊〔owner 2026-12-14〕
-   *   「…如來」。[T0157_.03.0178a20]、[T0157_.03.0205a14]」：一行（段落）的結尾是一串 SAT No.（`[T0157_.03.0178a20]`
-   *   ＝經號＿.冊.頁欄行）⇒ 每一個畫成膠囊（不帶中括號），之間的「、，,；;」拿掉、只留一個空白（膠囊並排）。
+   *   「…如來」。[T0157_.03.0178a20]、[T0157_.03.0205a14]」：一行（段落）的結尾是一串出處 ⇒ 每一個畫成膠囊（不帶中括號），
+   *   之間的「、，,；;」拿掉、只留一個空白（膠囊並排）。一項可以是：
+   *   - SAT No.（`[T0157_.03.0178a20]`＝經號＿.冊.頁欄行；一定有中括號）；
+   *   - 分段標點檔的檔名（`T0157-008_悲華經_卷第八_…_分段標點.md`〔owner 同日追加〕＝經號-卷_….md；
+   *     帶不帶中括號都可以，不帶的話前面不可緊貼英數字）。
+   *   同一串裡兩種混著也算。
    *   - 串尾後面只准空白與一個「。」「．」（留著，照原文）。
-   *   - 前面要有文字（同一行裡）——自成一行的行號（分段標點檔的 `[T2425_.77.0359a16]<br/>`）、
-   *     段落開頭的段落碼（`[T2425_.77.0353b05] 極無自性心…`）、句中的行號都照舊。
-   *   - 「一行」與 citeLinks() 同一個切法（<br> 與區塊子元素）；程式碼（<code>／<pre>）是元素、碰不到。
+   *   - 前面要有文字（同一行裡）——自成一行的行號／檔名（分段標點檔的 `[T2425_.77.0359a16]<br/>`、檔名清單）、
+   *     段落開頭的段落碼（`[T2425_.77.0353b05] 極無自性心…`）、句中的都照舊。
+   *   - 「一行」與 citeLinks() 同一個切法（<br> 與區塊子元素）；程式碼（<code>／<pre>，含反引號包起來的檔名）是元素、碰不到。
    *   - 這些是純文字、不是連結 ⇒ 膠囊是 <span class="md-cite md-cite-sat">（樣式在各 app 的 CSS），不可點。
    * 純函式、不碰 DOM：參數與 citeLinks() 相同（kindOf／textOf）。回傳 [{ node, parts }]——
    *   node 是要換掉的那個文字節點，parts 依序是 { text } 或 { ref }（ref 不含中括號）；控制器照著建節點。
    * ⚠️ 權威版在 markdown-library 的 markdown-library-lib.js；markdown-reader／local-reader／chat-notebook／chat-archive
    *    的 lib 那一段是逐字複製件（markdown-library 的 scripts/test-cite-links.js E 段逐位元組比對）。改這一段要五支一起改。
    * =================================================================== */
-  var SAT_REF = '\\[([A-Z]{1,2}\\d{3,4}[A-Za-z]?_\\.\\d{1,3}\\.\\d{4}[a-z]\\d{2})\\]';
-  var SAT_REF_NC = SAT_REF.replace('(', '(?:');
-  var SAT_TAIL_RE = new RegExp('(' + SAT_REF_NC + '(?:[\\s、，,；;]*' + SAT_REF_NC + ')*)(\\s*[。．]?\\s*)$');
-  var SAT_ONE_RE = new RegExp(SAT_REF, 'g');
+  var SAT_ID = '[A-Z]{1,2}\\d{3,4}[A-Za-z]?_\\.\\d{1,3}\\.\\d{4}[a-z]\\d{2}';
+  var SAT_FILE = '(?:[A-Z]{1,2})?\\d{3,4}[A-Za-z]?-\\d{2,3}_[^\\s\\[\\]()（）、，,；;]+\\.md';
+  function satItem(cap) {                                               // cap：要不要捕捉（逐項取出時要；整串比對時不要）
+    var o = cap ? '(' : '(?:';
+    return '\\[' + o + SAT_ID + '|' + SAT_FILE + ')\\]|(?<![A-Za-z0-9])' + o + SAT_FILE + ')';
+  }
+  var SAT_TAIL_RE = new RegExp('((?:' + satItem(false) + ')(?:[\\s、，,；;]*(?:' + satItem(false) + '))*)(\\s*[。．]?\\s*)$');
+  var SAT_ONE_RE = new RegExp(satItem(true), 'g');
   function citeSat(nodes, kindOf, textOf) {
     var out = [], line = [];
     function flush() {
@@ -282,7 +290,7 @@
           SAT_ONE_RE.lastIndex = 0;
           while ((r = SAT_ONE_RE.exec(m[1]))) {
             if (parts.length && parts[parts.length - 1].ref != null) parts.push({ text: ' ' });
-            parts.push({ ref: r[1] });
+            parts.push({ ref: r[1] || r[2] });
           }
           if (m[2]) parts.push({ text: m[2] });
           out.push({ node: line[i].n, parts: parts });
