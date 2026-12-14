@@ -494,11 +494,26 @@
     return 'el';
   }
   function citeText(n) { return n.textContent; }
+  // 段落結尾的大正藏行號「…。[T0157_.03.0178a20]、[T0157_.03.0205a14]」→ 一個個 <span class="md-cite md-cite-sat">、頓號拿掉
+  // 〔owner 2026-12-14〕：判斷在 lib 的 citeSat()（markdown-library 那一段的逐字複製件），節點分類與行尾連結同一個。
+  function addCiteSat(box) {
+    L.citeSat(box.childNodes, citeKind, citeText).forEach(function (m) {
+      var frag = document.createDocumentFragment();
+      m.parts.forEach(function (p) {
+        var s;
+        if (p.ref == null) s = document.createTextNode(p.text);
+        else { s = document.createElement('span'); s.className = 'md-cite md-cite-sat'; s.textContent = p.ref; }
+        frag.appendChild(s);
+      });
+      m.node.parentNode.replaceChild(frag, m.node);
+    });
+  }
   function addCiteLinks() {
     var sr = viewer.shadowRoot;
     if (!sr) return;
     sr.querySelectorAll('.markdown-body p, .markdown-body li, .markdown-body td, .markdown-body th, .markdown-body dt, .markdown-body dd').forEach(function (box) {
       L.citeLinks(box.childNodes, citeKind, citeText).forEach(function (a) { a.classList.add('md-cite'); });
+      addCiteSat(box);
     });
   }
 

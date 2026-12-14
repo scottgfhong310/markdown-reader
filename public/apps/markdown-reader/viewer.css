@@ -365,8 +365,10 @@
  * ⚠️ inline-block 不加 overflow:hidden——加了之後它的基線變成下邊緣，整顆膠囊會比同行文字高出一截；
  *    名稱太長就在膠囊裡折行（border-radius 1em ⇒ 單行是膠囊、兩行退為圓角矩形），不撐破版面。
  * ⚠️ 高約 1.05em（父層）< 內文行高 ⇒ 不撐高所在的那一行。尺寸一律 em。
+ * 段落結尾的大正藏行號（`[T0157_.03.0178a20]`，純文字）也是這顆膠囊：addCiteLinks() 換成 <span class="md-cite md-cite-sat">
+ * （判斷在 lib 的 citeSat()，owner 2026-12-14）——span 的字色就是內文色、不可點，hover 不變色。
  * markdown-library／markdown-reader／local-reader 三支的 viewer.css 都有這一組、逐字相同（螢幕＋列印各一段）。 */
-.markdown-body a.md-cite {
+.markdown-body .md-cite {
   display: inline-block;
   box-sizing: border-box;
   max-width: 100%;
@@ -550,7 +552,7 @@
   }
 
   /* 行尾連結的膠囊：底色不印 ⇒ 改印邊框（同 .source-ref），不加底線 */
-  .markdown-body a.md-cite {
+  .markdown-body .md-cite {
     border-color: #999 !important;
     text-decoration: none !important;
   }

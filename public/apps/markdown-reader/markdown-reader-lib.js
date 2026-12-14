@@ -248,6 +248,58 @@
   }
   // ⚠️ 行尾連結那一段到這裡為止。
 
+  /* ===================================================================
+   * 段落結尾的大正藏行號 → 膠囊〔owner 2026-12-14〕
+   *   「…如來」。[T0157_.03.0178a20]、[T0157_.03.0205a14]」：一行（段落）的結尾是一串 SAT No.（`[T0157_.03.0178a20]`
+   *   ＝經號＿.冊.頁欄行）⇒ 每一個畫成膠囊（不帶中括號），之間的「、，,；;」拿掉、只留一個空白（膠囊並排）。
+   *   - 串尾後面只准空白與一個「。」「．」（留著，照原文）。
+   *   - 前面要有文字（同一行裡）——自成一行的行號（分段標點檔的 `[T2425_.77.0359a16]<br/>`）、
+   *     段落開頭的段落碼（`[T2425_.77.0353b05] 極無自性心…`）、句中的行號都照舊。
+   *   - 「一行」與 citeLinks() 同一個切法（<br> 與區塊子元素）；程式碼（<code>／<pre>）是元素、碰不到。
+   *   - 這些是純文字、不是連結 ⇒ 膠囊是 <span class="md-cite md-cite-sat">（樣式在各 app 的 CSS），不可點。
+   * 純函式、不碰 DOM：參數與 citeLinks() 相同（kindOf／textOf）。回傳 [{ node, parts }]——
+   *   node 是要換掉的那個文字節點，parts 依序是 { text } 或 { ref }（ref 不含中括號）；控制器照著建節點。
+   * ⚠️ 權威版在 markdown-library 的 markdown-library-lib.js；markdown-reader／local-reader／chat-notebook／chat-archive
+   *    的 lib 那一段是逐字複製件（markdown-library 的 scripts/test-cite-links.js E 段逐位元組比對）。改這一段要五支一起改。
+   * =================================================================== */
+  var SAT_REF = '\\[([A-Z]{1,2}\\d{3,4}[A-Za-z]?_\\.\\d{1,3}\\.\\d{4}[a-z]\\d{2})\\]';
+  var SAT_REF_NC = SAT_REF.replace('(', '(?:');
+  var SAT_TAIL_RE = new RegExp('(' + SAT_REF_NC + '(?:[\\s、，,；;]*' + SAT_REF_NC + ')*)(\\s*[。．]?\\s*)$');
+  var SAT_ONE_RE = new RegExp(SAT_REF, 'g');
+  function citeSat(nodes, kindOf, textOf) {
+    var out = [], line = [];
+    function flush() {
+      var i = line.length - 1, s, m, head, content, j, parts, r;
+      while (i >= 0 && line[i].k === 'text' && !/\S/.test(textOf(line[i].n))) i--;
+      if (i >= 0 && line[i].k === 'text' && (m = SAT_TAIL_RE.exec(s = textOf(line[i].n)))) {
+        head = s.slice(0, m.index);
+        content = /\S/.test(head);
+        for (j = 0; !content && j < i; j++) {
+          content = line[j].k === 'el' || line[j].k === 'link' || (line[j].k === 'text' && /\S/.test(textOf(line[j].n)));
+        }
+        if (content) {
+          parts = head ? [{ text: head }] : [];
+          SAT_ONE_RE.lastIndex = 0;
+          while ((r = SAT_ONE_RE.exec(m[1]))) {
+            if (parts.length && parts[parts.length - 1].ref != null) parts.push({ text: ' ' });
+            parts.push({ ref: r[1] });
+          }
+          if (m[2]) parts.push({ text: m[2] });
+          out.push({ node: line[i].n, parts: parts });
+        }
+      }
+      line = [];
+    }
+    for (var n = 0; n < nodes.length; n++) {
+      var k = kindOf(nodes[n]);
+      if (k === 'break') flush();
+      else if (k !== 'skip') line.push({ n: nodes[n], k: k });
+    }
+    flush();
+    return out;
+  }
+  // ⚠️ 大正藏行號那一段到這裡為止。
+
   var MarkdownReaderLib = {
 
     FOLDER: FOLDER,
@@ -364,7 +416,9 @@
 
     // 行尾連結 → 膠囊（markdown-library 那一段的逐字複製件）
     citeLinks: citeLinks,
-    citeRefs: citeRefs
+    citeRefs: citeRefs,
+    // 段落結尾的大正藏行號 → 膠囊（markdown-library 那一段的逐字複製件）
+    citeSat: citeSat
   };
 
   window.MarkdownReaderLib = MarkdownReaderLib;
