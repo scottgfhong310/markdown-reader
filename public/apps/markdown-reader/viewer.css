@@ -391,10 +391,11 @@
 
 /* ===== 自成一行的大正藏行號〔owner 2026-12-16〕 =====
  * 分段標點檔的段落「[T0157_.03.0178a20]<br/>正文…」：只有行號的那一行由控制器的 addSatLines() 包進
- * <span class="md-sat-line">（判斷在 lib 的 satLines()）⇒ 0.5em。列印也是 0.5em（這一條不在 @media 裡，兩邊都吃得到）。
+ * <span class="md-sat-line">（判斷在 lib 的 satLines()）⇒ 0.85em。列印也是 0.85em（這一條不在 @media 裡，兩邊都吃得到）。
+ * 字級 owner 同日由 0.5em 改成 0.85em（「0.5em 似乎太小了」）——不要改回去。
  * markdown-library／markdown-reader／local-reader 三支的 viewer.css 都有這一組、逐字相同。 */
 .markdown-body .md-sat-line {
-  font-size: 0.5em;
+  font-size: 0.85em;
 }
 
 /* ===== .capsule：自己標出「屬於參照的內容」〔owner 2026-12-14〕 =====
