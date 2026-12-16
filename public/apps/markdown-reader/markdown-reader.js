@@ -508,12 +508,23 @@
       m.node.parentNode.replaceChild(frag, m.node);
     });
   }
+  // 自成一行的大正藏行號「[T0157_.03.0178a20]<br/>正文…」→ <span class="md-sat-line">（0.5em，列印也是）
+  // 〔owner 2026-12-16〕：判斷在 lib 的 satLines()（markdown-library 那一段的逐字複製件），節點分類與行尾連結同一個。
+  function addSatLines(box) {
+    L.satLines(box.childNodes, citeKind, citeText).forEach(function (t) {
+      var s = document.createElement('span');
+      s.className = 'md-sat-line';
+      t.parentNode.replaceChild(s, t);
+      s.appendChild(t);
+    });
+  }
   function addCiteLinks() {
     var sr = viewer.shadowRoot;
     if (!sr) return;
     sr.querySelectorAll('.markdown-body p, .markdown-body li, .markdown-body td, .markdown-body th, .markdown-body dt, .markdown-body dd').forEach(function (box) {
       L.citeLinks(box.childNodes, citeKind, citeText).forEach(function (a) { a.classList.add('md-cite'); });
       addCiteSat(box);
+      addSatLines(box);
     });
   }
 

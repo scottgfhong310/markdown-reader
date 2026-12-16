@@ -311,6 +311,36 @@
   }
   // ⚠️ 大正藏行號那一段到這裡為止。
 
+  /* ===================================================================
+   * 自成一行的大正藏行號 → 縮小〔owner 2026-12-16〕
+   *   分段標點檔的段落是「[T0157_.03.0178a20]<br/>\n正文…」：第一行只有一個行號、接著 <br> 換行 ⇒ 那個行號以 0.5em 顯示（列印也是）。
+   *   - 一行裡只有一個帶中括號的 SAT No.（含範圍 `[T0157_.03.0184a29–0184b22]`，同 citeSat() 的 SAT_RANGE）與空白；
+   *   - 那一行後面接著換行（<br> 或區塊子元素）——整段只有一個行號（`<p>[T…]</p>`）、行號在最後一行的，照舊；
+   *   - 不限第一行：段落中間「…<br>[T…]<br>…」那一行也算。分段標點檔名、兩個以上的行號、行號後面還有字的，照舊。
+   *   - 與 citeSat() 不重疊：citeSat() 要求行號前面有文字，這裡要求一行只有行號。
+   *   - 不改文字（中括號留著）⇒ 控制器把那個文字節點包進 <span class="md-sat-line">（樣式在 viewer.css）。
+   * 純函式、不碰 DOM：參數與 citeLinks() 相同（kindOf／textOf）。回傳要包起來的那些文字節點。
+   * ⚠️ 權威版在 markdown-library 的 markdown-library-lib.js；markdown-reader／local-reader 的 lib 那一段是逐字複製件
+   *    （markdown-library 的 scripts/test-cite-links.js G 段逐位元組比對）。用到上面那一段的 SAT_RANGE ⇒ 要排在它後面。
+   * =================================================================== */
+  var SAT_LINE_RE = new RegExp('^\\s*\\[' + SAT_RANGE + '\\]\\s*$');
+  function satLines(nodes, kindOf, textOf) {
+    var out = [], line = [];
+    function flush(broken) {
+      var t = line.filter(function (x) { return x.k !== 'text' || /\S/.test(textOf(x.n)); });
+      if (broken && t.length === 1 && t[0].k === 'text' && SAT_LINE_RE.test(textOf(t[0].n))) out.push(t[0].n);
+      line = [];
+    }
+    for (var n = 0; n < nodes.length; n++) {
+      var k = kindOf(nodes[n]);
+      if (k === 'break') flush(true);
+      else if (k !== 'skip') line.push({ n: nodes[n], k: k });
+    }
+    flush(false);
+    return out;
+  }
+  // ⚠️ 自成一行的大正藏行號那一段到這裡為止。
+
   var MarkdownReaderLib = {
 
     FOLDER: FOLDER,
@@ -429,7 +459,9 @@
     citeLinks: citeLinks,
     citeRefs: citeRefs,
     // 段落結尾的大正藏行號 → 膠囊（markdown-library 那一段的逐字複製件）
-    citeSat: citeSat
+    citeSat: citeSat,
+    // 自成一行的大正藏行號 → 縮小（markdown-library 那一段的逐字複製件）
+    satLines: satLines
   };
 
   window.MarkdownReaderLib = MarkdownReaderLib;

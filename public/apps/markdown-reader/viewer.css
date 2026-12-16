@@ -389,6 +389,14 @@
   text-decoration: none;
 }
 
+/* ===== 自成一行的大正藏行號〔owner 2026-12-16〕 =====
+ * 分段標點檔的段落「[T0157_.03.0178a20]<br/>正文…」：只有行號的那一行由控制器的 addSatLines() 包進
+ * <span class="md-sat-line">（判斷在 lib 的 satLines()）⇒ 0.5em。列印也是 0.5em（這一條不在 @media 裡，兩邊都吃得到）。
+ * markdown-library／markdown-reader／local-reader 三支的 viewer.css 都有這一組、逐字相同。 */
+.markdown-body .md-sat-line {
+  font-size: 0.5em;
+}
+
 /* ===== .capsule：自己標出「屬於參照的內容」〔owner 2026-12-14〕 =====
  * Markdown 裡寫 <span class="capsule">…</span>（行內）或 <div class="capsule">…</div>（自成一塊），外觀同上面那顆膠囊
  * （中性灰底、0.8em、圓角 1em；字色就是內文色）。只是樣式、沒有程式判斷——寫了就是膠囊。
