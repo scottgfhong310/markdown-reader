@@ -548,6 +548,73 @@
     });
   }
 
+  /* 微調：```latex／```tex 圍籬裡裝的是**算式** → 改成 ```math，交給 KaTeX 畫〔2026-12-19，owner〕。
+   * AI 對話常把公式寫成 ```latex（chat-notebook 匯出的〈黎曼猜想與廣義黎曼猜想〉7 條全是），
+   * 而 zero-md 只認 ```math，於是畫面上是一塊 LaTeX 原始碼。
+   * 裝的是 LaTeX **文件原始碼**（\documentclass、\section、\newcommand、itemize／tikzpicture…）、
+   * 夾著 $…$ 的內文、或一句話（中文句讀／連續三個英文單字）就不動，照舊是程式碼——
+   * 那些 KaTeX 畫不出來，換過去只會變成一行紅字。環境用白名單：認不得的環境寧可留著原始碼。
+   *   · 內容外面自己又包了 \[ … \] 或 $$ … $$ 的，拿掉那一層（KaTeX 已在數學模式裡，會報錯）
+   *   · 空行隔開的是好幾條公式 → 一條一個 ```math（LaTeX 的數學模式裡不能有空行；不拆會連成一行）
+   * 逐行掃、自己認圍籬的開與關：~~~／```` 裡面**示範**的 ```latex 是程式碼，不可動。冪等。 */
+  function latexFenceToMath(md) {
+    var OPEN = /^((?:[ \t]|>|(?:[-*+]|\d+[.)])[ \t]+)*)(`{3,}|~{3,})[ \t]*([^\s`]*)[^`]*$/;
+    var CLOSE = /^[ \t>]*(`{3,}|~{3,})\s*$/;
+    var TEXT = /\\(?:text|textbf|textit|textrm|mathrm|mathbf|mathit|operatorname)\*?\{[^{}]*\}/g;
+    var DOC = /\\(?:documentclass|usepackage|(?:re)?newcommand|providecommand|newenvironment|newtheorem|DeclareMathOperator|def|input|include|includegraphics|part|chapter|(?:sub)*section|paragraph|title|author|date|maketitle|tableofcontents|item|caption|label|ref|eqref|cite|footnote|bibliography|centering|noindent)(?![a-zA-Z])/;
+    var ENV = /^(?:[pbBvV]?matrix|smallmatrix|d?array|subarray|[dr]?cases|drcases|equation|align|alignat|gather|aligned|alignedat|gathered|split|CD)\*?$/;
+    function count(s, re) { return (s.match(re) || []).length; }
+    function isMath(s) {
+      s = s.replace(/(^|[^\\])%.*$/gm, '$1');                            // 拿掉 LaTeX 註解（\% 不是）
+      if (!/\\[A-Za-z]|[=^_]/.test(s) || DOC.test(s)) return false;
+      var envs = s.match(/\\begin\{[^}]*\}/g) || [];
+      if (!envs.every(function (e) { return ENV.test(e.slice(7, -1)); })) return false;
+      if (/(^|[^\\])(?:\$|\\[[\]()])/.test(s)) return false;             // 還有 $ 或 \[ \( ⇒ 是夾著公式的內文（\\[2pt] 是列距，不算）
+      var rest = s.replace(TEXT, ' ').replace(/\\(?:begin|end)\{[^}]*\}/g, ' ').replace(/\\[A-Za-z]+/g, ';');
+      return !/[。，、；：？！]|[A-Za-z]{3,}[ \t]+[A-Za-z]{3,}[ \t]+[A-Za-z]{3,}/.test(rest);
+    }
+    // 整塊就是一組 \[ … \]／$$ … $$ 才剝；只剝頭尾那兩個記號，行數與縮排不動
+    function unwrap(s) {
+      return s.replace(/^([\s>]*)(?:\\\[([\s\S]*)\\\]|\$\$([\s\S]*)\$\$)(\s*)$/, function (m, a, b, c, d) { return a + (b == null ? c : b) + d; });
+    }
+    // 回傳一條一個的公式（各是行陣列）；有任何一條不像公式就回 null（整塊不動）
+    function formulas(body) {
+      var parts = [[]];
+      body.forEach(function (l) {
+        if (/^[\s>]*$/.test(l)) parts.push([]); else parts[parts.length - 1].push(l);
+      });
+      parts = parts.filter(function (p) { return p.length; });
+      // 空行落在 \begin…\end 中間（不合 LaTeX，但有人這樣排）⇒ 不可從那裡切開
+      if (!parts.every(function (p) { p = p.join('\n'); return count(p, /\\begin\{/g) === count(p, /\\end\{/g); })) parts = [[].concat.apply([], parts)];
+      parts = parts.map(function (p) { return unwrap(p.join('\n')); });
+      return parts.length && parts.every(isMath) ? parts : null;
+    }
+    var lines = String(md).split('\n'), out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var o = OPEN.exec(lines[i]);
+      if (!o) { out.push(lines[i]); continue; }
+      var end = -1;
+      for (var j = i + 1; j < lines.length; j++) {
+        var c = CLOSE.exec(lines[j]);
+        if (c && c[1][0] === o[2][0] && c[1].length >= o[2].length) { end = j; break; }
+      }
+      var fs = end > 0 && /^(?:latex|tex)$/i.test(o[3]) ? formulas(lines.slice(i + 1, end)) : null;
+      if (!fs) {                                                          // 別種圍籬／不是算式：整塊原樣（裡面的 ```latex 也不看）
+        if (end < 0) end = lines.length - 1;
+        out = out.concat(lines.slice(i, end + 1));
+      } else {
+        var cont = o[1].replace(/[^\s>]/g, ' ');                          // 第二條起的行首：清單記號換成等寬空白、> 留著
+        fs.forEach(function (f, k) {
+          if (k) out.push(cont + o[2], cont.replace(/\s+$/, ''));
+          out.push((k ? cont : o[1]) + o[2] + 'math', f);
+        });
+        out.push(lines[end]);
+      }
+      i = end;
+    }
+    return out.join('\n');
+  }
+
   // 依序套用的微調清單（之後要新增就往這裡加一個函式）
   // repairLatexMath 放最後：它產出的 $$ 區塊不再被其他微調（如 spaceBareTilde 的 ~）加工。
   // sutraToc 放最前：它讀的是作者寫的原文標題，而它抄進目錄的小註／悉曇 span 要與正文一樣被後面的微調處理。
@@ -561,6 +628,7 @@
     noteMaxWidth,
     siddhamSyllables,
     noPrintLegend,
+    latexFenceToMath,
     stripChatgptRefs,
     repairLatexMath
   ];
