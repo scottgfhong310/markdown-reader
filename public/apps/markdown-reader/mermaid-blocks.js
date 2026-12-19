@@ -1,9 +1,9 @@
 /**
  * mermaid-blocks.js — 把 ```mermaid 圍籬畫成圖（家族共用 utility，byte-identical 同步）
  *
- * 用的有兩種 app：自己用 marked＋DOMPurify 畫訊息的（chat-notebook、chat-archive），
- * 以及用 <zero-md> 的（markdown-library、markdown-reader、local-reader，多呼叫一次 install()，見下）。
- * 與 mermaid-elk.js 的分工：那一支仍由 zero-md 自己畫圖、只補上 ELK（現在只剩 session-journal）。
+ * 用的有兩種 app：自己用 marked＋DOMPurify 畫訊息的（如 chat-notebook），
+ * 以及用 <zero-md> 的（如 markdown-library，多呼叫一次 install()，見下）。完整名單在 SHARED_LIBRARY_GUIDELINES §4，不寫在這裡。
+ * 與 mermaid-elk.js 的分工：那一支仍由 zero-md 自己畫圖、只補上 ELK（2026-12-19 起沒有 app 在用）。
  * 兩支**擇一**，不要裝在同一個 <zero-md> 上；取 mermaid／ELK 的網址必須相同（chat-notebook 的 verify 盯著）。
  *
  * 依賴：無（原生 dynamic import，在一個隱藏的 iframe 裡）。畫面上有 mermaid 圍籬才載 mermaid；圖裡寫到 elk 才另外載 ELK。
