@@ -465,6 +465,28 @@
 .copy-btn.copied .ci-copy { display: none; }
 .copy-btn.copied .ci-done { display: block; }
 
+/* mermaid 圖〔owner 2026-12-19〕：```mermaid 圍籬由共用的 mermaid-blocks.js 畫成圖、原始碼那塊藏起來。
+ * 底色固定淺色、不跟深色主題走：圖用 mermaid 預設主題，深色底上連線會看不見。圖在它自己的 shadow DOM 裡，
+ * 這裡只管外框。與 chat-notebook／chat-archive 同一個樣子。 */
+.markdown-body .mermaid-fig {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 8px;
+  background: #fff;
+  break-inside: avoid;
+}
+.markdown-body pre.mermaid-src { display: none; }
+.markdown-body .mermaid-err {
+  margin: -8px 0 16px;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #e57373;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mermaid-fig ~ .copy-btn { color: #57606a; }   /* 鈕浮在白底上：深色主題的淺字會看不見 */
+
 /* ===== 列印：強制淺底深字、移除陰影 ===== */
 @media print {
   :host {

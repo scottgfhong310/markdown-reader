@@ -42,7 +42,7 @@ icons/                              # App icon：M＋箭頭雙層 mask 徽章、
 
 | 檔案 | 來源 / 權威版本 |
 |---|---|
-| `mermaid-elk.js` | 家族 repo 根那份為準（byte-identical；zero-md 的 mermaid 改走 ELK 排版，見家族 §4.3。**控制器須在首次 `render()` 前呼叫 `MermaidElk.install(viewer)`**——已插在 `renderUntilBody()` 內） |
+| `mermaid-blocks.js` | 家族 repo 根那份為準（byte-identical；```` ```mermaid ```` 圍籬畫成白底框裡的圖，見家族 §4.3）。**兩處接線**：`renderUntilBody()` 首次 `render()` 之前 `MermaidBlocks.install(viewer)`；`renderText()` 在複製鈕之後對 `.markdown-body` 呼叫 `render()`。樣式在 `viewer.css`（與 `markdown-library` 那一段逐字相同）。2026-12-19 取代 `mermaid-elk.js`，**兩支不要同時裝**。稽核在 `markdown-library/scripts/test-mermaid-blocks.js`。「格式化」時 mermaid 圍籬由 lib 的 `keepMermaid()` 抽走再放回（格式化器會改壞圖的原文），與 `markdown-library` 逐字相同。 |
 | `i18n.js` | 家族 repo `nodeapp-webapp-family/i18n.js`（權威版，byte-identical；`locales/*.js` 各 app 自維護） |
 | `side-tool.css` | 家族 §5.5〔正統〕flex `.side-tools` 版 |
 | `thinking-dot.css` | 獨立 repo `thinking-dot` 那份為準（家族 §4.6，byte-identical） |

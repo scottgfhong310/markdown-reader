@@ -22,7 +22,7 @@
     .then(function (mod) {
       var fmt = new mod.MdFormater();
       formatMd = function (t) {
-        try { return fmt.format(t); }
+        try { return L.keepMermaid(t, function (x) { return fmt.format(x); }); }   // mermaid 圍籬不交給它（會改壞圖的原文）
         catch (e) { console.error('MdFormater.format 失敗，改用原文：', e); return t; }
       };
     })
@@ -442,9 +442,9 @@
 
   function renderUntilBody(tries) {
     return whenRenderable().then(function () {
-      // 首次 render 前把 ELK 排版載入器裝進 zero-md（必須早於第一張 mermaid 圖——
-      // zero-md 的 mermaid 是模組級單例，畫過一張就固定了）。裝不上就照舊走 dagre。
-      return window.MermaidElk ? window.MermaidElk.install(viewer) : null;
+      // 首次 render 前：mermaid 圍籬讓 zero-md 原樣留著，由 renderText() 裡的 MermaidBlocks.render() 畫
+      // （與 chat-notebook／chat-archive／markdown-library 同一種畫法〔owner 2026-12-19〕；一張語法錯也不會讓整份文件打不開）。
+      return MermaidBlocks.install(viewer);
     }).then(function () {
       return Promise.race([
         viewer.render().then(function (res) { return res; }, function () { return null; }),
@@ -478,6 +478,8 @@
       setPrintScale();
       addCopyButtons();
       addCiteLinks();
+      var body = viewer.shadowRoot && viewer.shadowRoot.querySelector('.markdown-body');
+      if (body) MermaidBlocks.render(body);   // 排在複製鈕之後：那一塊的鈕照樣複製得到原始碼
     });
   }
 

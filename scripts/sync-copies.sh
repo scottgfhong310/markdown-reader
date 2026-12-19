@@ -99,7 +99,7 @@ FAM=$G/nodeapp-webapp-family
 check side-tool.css   "$FAM/side-tool.css"   "nodeapp-webapp-family（§5.5）"
 check side-tool.js    "$FAM/side-tool.js"    "nodeapp-webapp-family（§5.5）"
 check i18n.js         "$FAM/i18n.js"         "nodeapp-webapp-family（locales/*.js 本 app 自維護，不比）"
-check mermaid-elk.js  "$FAM/mermaid-elk.js"  "nodeapp-webapp-family（§4.3；沒註冊會靜默退回 dagre）"
+check mermaid-blocks.js "$FAM/mermaid-blocks.js" "nodeapp-webapp-family（§4.3；2026-12-19 起取代 mermaid-elk.js）"
 check thinking-dot.css "$G/thinking-dot/public/apps/thinking-dot/thinking-dot.css" "thinking-dot repo（該 utility 的家與調校台）"
 check filter-clear.css "$G/local-reader/public/apps/local-reader/filter-clear.css" "local-reader（家族 §5.12）"
 check filter-clear.js  "$G/local-reader/public/apps/local-reader/filter-clear.js"  "local-reader（家族 §5.12）"

@@ -148,6 +148,19 @@
   }
 
   // ⚠️ 以下「行尾連結」整段是 markdown-library 的 markdown-library-lib.js 同一段的**逐字複製件**（markdown-library 的 scripts/test-cite-links.js 逐位元組比對）。
+  /* ---------- 格式化時跳過 mermaid 圍籬〔2026-12-19〕 ----------
+   * 佛典格式化器會把圖的原文改壞（`fill:#fff` → `fill：#fff`，mermaid 就不認得），還會替每張圖塞進深色主題。
+   * 這裡先把圍籬換成同位置的空圍籬，格式化完再把原文一字不差放回去。
+   * markdown-reader 與 markdown-library 兩支逐字相同（markdown-library 的 test-mermaid-blocks.js 比對）。 */
+  function keepMermaid(md, format) {
+    var kept = [];
+    var shielded = String(md || '').replace(/^([ \t>]*)(`{3,}|~{3,})[ \t]*mermaid\b[^\n]*\n[\s\S]*?^[ \t>]*\2[`~]*[ \t]*\r?$/gmi, function (m, indent) {
+      kept.push(m);
+      return indent + '```mmd-' + (kept.length - 1) + '\n' + indent + '```';
+    });
+    return format(shielded).replace(/^[ \t>]*```mmd-(\d+)[\s>]*```/gm, function (m, i) { return kept[i]; });
+  }
+
   /* ===================================================================
    * 行尾連結 → 膠囊〔owner 2026-11-15〕
    *   「…之佛。[Authority](https://…)」：連結是**那一行最後的東西、前面還有文字** ⇒ 它是出處，
@@ -458,6 +471,7 @@
     // 行尾連結 → 膠囊（markdown-library 那一段的逐字複製件）
     citeLinks: citeLinks,
     citeRefs: citeRefs,
+    keepMermaid: keepMermaid,
     // 段落結尾的大正藏行號 → 膠囊（markdown-library 那一段的逐字複製件）
     citeSat: citeSat,
     // 自成一行的大正藏行號 → 縮小（markdown-library 那一段的逐字複製件）
